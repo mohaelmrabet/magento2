@@ -1095,6 +1095,56 @@ class ItemTest extends TestCase
     }
 
     /**
+     * Test getProduct loads the product in the store of the order item
+     */
+    public function testGetProductLoadsProductInOrderItemStore()
+    {
+        $productId = 123;
+        $storeId = 3;
+        $product = $this->createMock(CatalogProduct::class);
+
+        $productRepository = $this->createMock(ProductRepositoryInterface::class);
+        $productRepository->expects($this->once())
+            ->method('getById')
+            ->with($productId, false, $storeId)
+            ->willReturn($product);
+
+        $testModel = $this->objectManager->getObject(Item::class, [
+            'orderFactory' => $this->orderFactory,
+            'serializer' => $this->serializerMock,
+            'productRepository' => $productRepository
+        ]);
+        $testModel->setProductId($productId);
+        $testModel->setStoreId((string)$storeId);
+
+        $this->assertSame($product, $testModel->getProduct());
+    }
+
+    /**
+     * Test getProduct falls back to the current store when the order item has no store
+     */
+    public function testGetProductWithoutOrderItemStore()
+    {
+        $productId = 123;
+        $product = $this->createMock(CatalogProduct::class);
+
+        $productRepository = $this->createMock(ProductRepositoryInterface::class);
+        $productRepository->expects($this->once())
+            ->method('getById')
+            ->with($productId, false, null)
+            ->willReturn($product);
+
+        $testModel = $this->objectManager->getObject(Item::class, [
+            'orderFactory' => $this->orderFactory,
+            'serializer' => $this->serializerMock,
+            'productRepository' => $productRepository
+        ]);
+        $testModel->setProductId($productId);
+
+        $this->assertSame($product, $testModel->getProduct());
+    }
+
+    /**
      * Test getProduct returns null when product doesn't exist
      */
     public function testGetProductWhenNotFound()

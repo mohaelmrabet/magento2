@@ -675,7 +675,7 @@ class Item extends AbstractModel implements OrderItemInterface
     }
 
     /**
-     * Retrieve product
+     * Retrieve product, loaded in the store the order item was placed in
      *
      * @return \Magento\Catalog\Model\Product|null
      */
@@ -683,7 +683,12 @@ class Item extends AbstractModel implements OrderItemInterface
     {
         if (!$this->hasData('product')) {
             try {
-                $product = $this->productRepository->getById($this->getProductId());
+                $storeId = $this->getStoreId();
+                $product = $this->productRepository->getById(
+                    $this->getProductId(),
+                    false,
+                    $storeId !== null ? (int)$storeId : null
+                );
             } catch (\Magento\Framework\Exception\NoSuchEntityException $noEntityException) {
                 $product = null;
             }
